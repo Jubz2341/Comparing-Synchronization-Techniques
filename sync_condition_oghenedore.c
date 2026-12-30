@@ -8,14 +8,15 @@
 #define NUM_INCREMENTS 1000
 
 int counter = 0;
-pthread_mutex_t mutex;
-pthread_cond_t cond;
+pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
+pthread_cond_t cond = PTHREAD_COND_INITIALIZER;
 
 void* increment_condition(void* arg) {
+(void)arg;
 for (int i = 0; i < NUM_INCREMENTS; i++) {
 pthread_mutex_lock(&mutex);
 counter++;
-pthread_cond_signal(&cond);
+if (counter == NUM_THREADS * NUM_INCREMENTS) pthread_cond_signal(&cond);
 pthread_mutex_unlock(&mutex);
 }
 return NULL;
@@ -23,9 +24,9 @@ return NULL;
 
 int main() {
 	pthread_t threads[NUM_THREADS];
-	clock_t start, end;
+	struct timespec start, end;
 	counter = 0;
-	start = clock();
+	clock_gettime(CLOCK_MONOTONIC, &start);
 	
 	for(int i = 0; i < NUM_THREADS; i++) {
 	if (pthread_create(&threads[i], NULL, increment_condition, NULL) !=0) {
@@ -34,14 +35,20 @@ int main() {
 }
 }
 	
+    // Wait for the shared completion predicate, not merely a signal.
+    pthread_mutex_lock(&mutex);
+    while (counter < NUM_THREADS * NUM_INCREMENTS)
+        pthread_cond_wait(&cond, &mutex);
+    pthread_mutex_unlock(&mutex);
+
 	for(int i = 0; i < NUM_THREADS; i++) {
 	pthread_join(threads[i], NULL);
 }
-end = clock();
+clock_gettime(CLOCK_MONOTONIC, &end);
 
 printf ("Condition Variable:\n");
 printf ("Final counter: %d\n", counter);
-printf ("Execution time: %.6f seconds\n\n", ((double) (end - start)) / CLOCKS_PER_SEC);
+printf ("Execution time: %.6f seconds\n\n", (end.tv_sec - start.tv_sec) + (end.tv_nsec - start.tv_nsec) / 1e9);
 
 pthread_mutex_destroy(&mutex);
 pthread_cond_destroy(&cond);
