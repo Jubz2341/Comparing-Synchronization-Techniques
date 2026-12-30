@@ -32,3 +32,10 @@ gcc sync_condition_oghenedore.c -o condition -pthread
 ![Examples of compiled output and race conditions](Screenshots%20of%20the%20compiled%20output%20showing%20race%20conditions.jpg)
 
 [Written analysis](Written%20Analysis.pdf)
+
+
+## Demo screenshot
+
+Unsynchronized and synchronized counter results. The synchronized variants reach the expected count of 5,000.
+
+![Comparing Synchronization Techniques demo output](02-Comparing-Synchronization-Techniques%281%29.png)
