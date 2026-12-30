@@ -12,6 +12,7 @@ int counter = 0;
 sem_t sem;
 
 void* increment_semaphore(void* arg) {
+(void)arg;
 for (int i = 0; i < NUM_INCREMENTS; i++) {
 sem_wait(&sem);
 counter ++;
@@ -22,9 +23,9 @@ return NULL;
 
 int main() {
 	pthread_t threads[NUM_THREADS];
-	clock_t start, end;
+	struct timespec start, end;
 	counter = 0;
-	start = clock();
+	clock_gettime(CLOCK_MONOTONIC, &start);
 	
 	if (sem_init(&sem, 0, 1) != 0) {
 	perror("sem_init");
@@ -39,13 +40,13 @@ int main() {
 	for (int i =0; i < NUM_THREADS; i++) {
 	pthread_join(threads[i], NULL);
 }
-end = clock();
+clock_gettime(CLOCK_MONOTONIC, &end);
 
 sem_destroy(&sem);
 
 printf ("Semaphore Version:\n");
 printf ("Final counter: %d\n", counter);
-printf ("Execution time: %.6f seconds\n\n", ((double) (end - start)) / CLOCKS_PER_SEC);
+printf ("Execution time: %.6f seconds\n\n", (end.tv_sec - start.tv_sec) + (end.tv_nsec - start.tv_nsec) / 1e9);
 
 return 0;
 }
